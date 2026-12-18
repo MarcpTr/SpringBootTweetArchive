@@ -1,5 +1,6 @@
 package com.tweetarchive.main.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,7 +24,8 @@ import org.springframework.security.web.SecurityFilterChain;
  */
 @Configuration
 public class SecurityConfig {
-
+        @Value("$security.remember-me.key")
+        private String key;
         @Bean
         public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
                 http
@@ -52,7 +54,7 @@ public class SecurityConfig {
                                                 .invalidateHttpSession(true)
                                                 .deleteCookies("JSESSIONID"))
                                 .rememberMe(remember -> remember
-                                                .key("super-secret-key")
+                                                .key(key)
                                                 .tokenValiditySeconds(604800).alwaysRemember(false));
                 return http.build();
         }
