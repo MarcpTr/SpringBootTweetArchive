@@ -26,6 +26,21 @@
 
         <ul th:replace="~{fragments/dashboard-list.html :: collectionList(${collections})}"></ul>
 
+        <section class="mt-12 max-w-3xl border border-red-200 bg-white rounded-xl p-5">
+            <h2 class="text-lg font-semibold text-red-700">Delete account</h2>
+            <p class="text-sm text-gray-600 mt-2">
+                This permanently deletes your account, your collections, saved tweets and likes.
+                This action cannot be undone.
+            </p>
+            <form th:action="@{/account/delete}" method="post" class="mt-4"
+                  onsubmit="return confirm('Are you sure? Your account and all your data will be permanently deleted.')">
+                <button type="submit"
+                        class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+                    Delete my account
+                </button>
+            </form>
+        </section>
+
     </main>
     <script type="text/javascript" th:src="@{/js/csrf.js}"></script>
     <script type="text/javascript" th:src="@{/js/likes.js}"></script>

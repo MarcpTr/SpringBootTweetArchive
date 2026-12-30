@@ -5,6 +5,9 @@ import com.tweetarchive.main.model.User;
 import com.tweetarchive.main.model.DTO.RegisterRequest;
 import com.tweetarchive.main.model.enums.Role;
 import com.tweetarchive.main.repository.UserRepository;
+import com.tweetarchive.main.repository.CollectionRepository;
+import com.tweetarchive.main.repository.CollectionLikeRepository;
+import com.tweetarchive.main.repository.TweetRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -37,6 +40,9 @@ public class UserService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CollectionRepository collectionRepository;
+    private final CollectionLikeRepository collectionLikeRepository;
+    private final TweetRepository tweetRepository;
 
     /**
      * Realiza validaciones de negocio para el registro de usuarios.
@@ -102,6 +108,29 @@ public class UserService implements UserDetailsService {
                 .build();
 
         userRepository.save(user);
+    }
+
+    /**
+     * Elimina la cuenta y los datos que dependen de ella.
+     *
+     * Las colecciones y sus tweets/likes se eliminan antes que el usuario
+     * para respetar las relaciones de la base de datos.
+     */
+    @Transactional
+    public void deleteAccount(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UsernameNotFoundException("username.notfound"));
+
+        var collections = collectionRepository.findByUserId(userId);
+
+        for (var collection : collections) {
+            tweetRepository.deleteByCollectionId(collection.getId());
+            collectionLikeRepository.deleteByCollectionId(collection.getId());
+        }
+
+        collectionLikeRepository.deleteAll(collectionLikeRepository.findByUserId(userId));
+        collectionRepository.deleteAll(collections);
+        userRepository.delete(user);
     }
 
     /**

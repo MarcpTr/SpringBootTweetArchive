@@ -31,6 +31,7 @@ public class SecurityConfig {
                 http
                                 .authorizeHttpRequests(auth -> auth
                                                 .requestMatchers("/admin/**").hasRole("ADMIN")
+                                                .requestMatchers(HttpMethod.POST, "/account/delete").authenticated()
                                                 .requestMatchers("/register", "/login", "/register", "/",
                                                                 "/error", "/user/**", "/colecction/{id}", "/js/**",
                                                                 "/css/**", "/images/**")
