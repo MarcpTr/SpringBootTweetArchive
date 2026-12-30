@@ -35,6 +35,9 @@ public class Collection {
 
     @Column(name = "public")
     private boolean isPublic;
+
+    @Column(name = "allow_export", nullable = false, columnDefinition = "boolean default true")
+    private boolean allowExport = true;
     @OneToMany(mappedBy = "collection", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<CollectionLike> likes = new HashSet<>();
 }

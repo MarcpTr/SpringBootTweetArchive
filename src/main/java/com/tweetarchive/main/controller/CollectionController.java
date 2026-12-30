@@ -5,12 +5,19 @@ import com.tweetarchive.main.model.CustomUserDetails;
 import com.tweetarchive.main.model.DTO.AddTweetToCollectionForm;
 import com.tweetarchive.main.model.DTO.CollectionDTO;
 import com.tweetarchive.main.model.DTO.CreateCollectionForm;
+import com.tweetarchive.main.model.DTO.CollectionExportDTO;
+import com.tweetarchive.main.model.DTO.ExportedTweetDTO;
 import com.tweetarchive.main.model.enums.AddTweetResult;
 import com.tweetarchive.main.service.CollectionService;
 import com.tweetarchive.main.service.TweetService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -70,6 +77,15 @@ public class CollectionController {
     }
 
     /**
+     * Muestra las colecciones a las que el usuario autenticado ha dado like.
+     */
+    @GetMapping("/likes")
+    public String likedCollections(Model model) {
+        model.addAttribute("collections", collectionService.findLikedCollections());
+        return "likes";
+    }
+
+    /**
      * Muestra las colecciones públicas de un usuario.
      *
      * @param username nombre del usuario
@@ -115,6 +131,81 @@ public class CollectionController {
         model.addAttribute("isCreator", isCreator);
 
         return "collection";
+    }
+
+    /**
+     * Exporta una colección en formato JSON o CSV.
+     * Las colecciones privadas siguen protegidas por las mismas reglas
+     * de acceso que la vista de detalle.
+     */
+    @GetMapping("/collection/{collectionId}/export")
+    public ResponseEntity<?> exportCollection(
+            @PathVariable Long collectionId,
+            @RequestParam(defaultValue = "json") String format) {
+
+        CollectionDTO collection = collectionService.viewCollection(collectionId);
+        if (!collectionService.canExportCollection(collectionId)) {
+            return ResponseEntity.status(403).body("Export is disabled by the collection owner");
+        }
+        String filename = "collection-" + collection.getId();
+
+        if ("csv".equalsIgnoreCase(format)) {
+            String csv = buildCsv(collection);
+            return ResponseEntity.ok()
+                    .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"" + filename + ".csv\"")
+                    .body("\uFEFF" + csv);
+        }
+
+        if (!"json".equalsIgnoreCase(format)) {
+            return ResponseEntity.badRequest().body("Unsupported export format");
+        }
+
+        CollectionExportDTO export = new CollectionExportDTO(
+                collection.getName(),
+                collection.getUsername(),
+                LocalDateTime.now(),
+                collection.getTweets().stream()
+                        .map(tweet -> new ExportedTweetDTO(tweet.tweetUrl(), tweet.createdAt()))
+                        .toList());
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + filename + ".json\"")
+                .body(export);
+    }
+
+    private String buildCsv(CollectionDTO collection) {
+        StringBuilder csv = new StringBuilder("collection,owner,tweet_url,added_at\n");
+        for (var tweet : collection.getTweets()) {
+            csv.append(csvValue(collection.getName())).append(',')
+                    .append(csvValue(collection.getUsername())).append(',')
+                    .append(csvValue(tweet.tweetUrl())).append(',')
+                    .append(csvValue(tweet.createdAt() == null ? "" : tweet.createdAt().toString()))
+                    .append('\n');
+        }
+        return csv.toString();
+    }
+
+    private String csvValue(String value) {
+        if (value == null) return "\"\"";
+        return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
+    /**
+     * Permite al propietario decidir si otros usuarios pueden exportar la colección.
+     */
+    @PostMapping("/collection/{collectionId}/export-permission")
+    public String updateExportPermission(
+            @PathVariable Long collectionId,
+            @RequestParam boolean allowExport,
+            RedirectAttributes redirectAttributes) {
+        collectionService.updateExportPermission(collectionId, allowExport);
+        redirectAttributes.addFlashAttribute("successMessage",
+                allowExport ? "Collection exports enabled." : "Collection exports disabled.");
+        return "redirect:/collection/" + collectionId;
     }
 
     /**

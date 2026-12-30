@@ -55,6 +55,16 @@ public class CollectionService {
         return getPreviewByCollections(collectionIds, getCurrentUserId());
     }
 
+    public List<CollectionPreviewDTO> findLikedCollections() {
+        Long userId = getCurrentUserId();
+        if (userId == null) {
+            return List.of();
+        }
+
+        List<Long> collectionIds = collectionLikeRepository.findCollectionIdsByUserIdOrderByCreatedAtDesc(userId);
+        return getPreviewByCollections(collectionIds, userId);
+    }
+
     public List<CollectionPreviewDTO> findMyCollections() {
         Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
@@ -102,6 +112,7 @@ public class CollectionService {
         dto.setName(collection.getName());
         dto.setUsername(collection.getUser().getUsername());
         dto.setUserId(collection.getUser().getId());
+        dto.setAllowExport(collection.isAllowExport());
 
         List<TweetDTO> tweets = tweetRepository.findAllByCollectionId(id);
         dto.setTweets(tweets);
@@ -115,6 +126,26 @@ public class CollectionService {
                         .anyMatch(like -> like.getUser().getUsername().equals(currentUsername)));
 
         return dto;
+    }
+
+
+    @Transactional
+    public void updateExportPermission(long collectionId, boolean allowExport) {
+        Long userId = getCurrentUserId();
+        Collection collection = collectionRepository.findByIdAndUserId(collectionId, userId)
+                .orElseThrow(() -> new ForbiddenOperationException(
+                        "You are not the owner of this collection"));
+
+        collection.setAllowExport(allowExport);
+    }
+
+    public boolean canExportCollection(long collectionId) {
+        Collection collection = collectionRepository.findById(collectionId)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.COLLECTION_NOT_FOUND));
+
+        Long currentUserId = getCurrentUserId();
+        return collection.isAllowExport()
+                || (currentUserId != null && collection.getUser().getId().equals(currentUserId));
     }
 
     @Transactional

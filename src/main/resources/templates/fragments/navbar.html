@@ -5,29 +5,37 @@
     <a th:href="@{/}" th:classappend="${active == 'home'} ? 'font-semibold bg-blue-50'"
       class="flex items-center gap-3 px-3 py-2 rounded-lg sm:w-full sm:justify-center 2xl:justify-start hover:bg-blue-100 transition shrink-0"
       aria-label="Home" title="Home">
-      <i class="fas fa-home text-xl"></i>
+      <i class="fa-solid fa-house text-xl"></i>
       <span class="hidden 2xl:inline">Home</span>
     </a>
 
     <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'font-semibold bg-blue-50'"
       class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 sm:w-full sm:justify-center 2xl:justify-start hover:text-blue-500 hover:bg-blue-50 transition shrink-0"
       aria-label="Dashboard" title="Dashboard">
-      <i class="fas fa-folder text-xl"></i>
+      <i class="fa-solid fa-folder text-xl"></i>
       <span class="hidden 2xl:inline">Dashboard</span>
+    </a>
+
+    <a th:href="@{/likes}" th:if="${#authentication.principal != 'anonymousUser'}"
+      th:classappend="${active == 'likes'} ? 'font-semibold bg-blue-50'"
+      class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 sm:w-full sm:justify-center 2xl:justify-start hover:text-blue-500 hover:bg-blue-50 transition shrink-0"
+      aria-label="Liked collections" title="Liked collections">
+      <i class="fa-solid fa-heart text-xl"></i>
+      <span class="hidden 2xl:inline">Likes</span>
     </a>
 
     <a th:href="@{/admin}" th:if="${#authentication.authorities.?[authority == 'ROLE_ADMIN'].size() > 0}"
       th:classappend="${active == 'admin'} ? 'font-semibold bg-blue-50'"
       class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 sm:w-full sm:justify-center 2xl:justify-start hover:text-blue-500 hover:bg-blue-50 transition shrink-0"
       aria-label="Admin" title="Admin">
-      <i class="fas fa-shield-alt text-xl"></i>
+      <i class="fa-solid fa-shield-halved text-xl"></i>
       <span class="hidden 2xl:inline">Admin</span>
     </a>
 
     <a th:href="@{/collection/create}" th:classappend="${active == 'createCollection'} ? 'font-semibold bg-blue-50'"
       class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 sm:w-full sm:justify-center 2xl:justify-start hover:text-blue-500 hover:bg-blue-50 transition shrink-0"
       aria-label="Create collection" title="Create">
-      <i class="fas fa-plus text-xl"></i>
+      <i class="fa-solid fa-plus text-xl"></i>
       <span class="hidden 2xl:inline">Create</span>
     </a>
 
@@ -35,7 +43,7 @@
       th:classappend="${active == 'login'} ? 'font-semibold bg-blue-50'"
       class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 sm:w-full sm:justify-center 2xl:justify-start hover:text-blue-500 hover:bg-blue-50 transition shrink-0"
       aria-label="Login" title="Login">
-      <i class="fas fa-users text-xl"></i>
+      <i class="fa-solid fa-users text-xl"></i>
       <span class="hidden 2xl:inline">Login</span>
     </a>
 
@@ -43,7 +51,7 @@
       th:classappend="${active == 'register'} ? 'font-semibold bg-blue-50'"
       class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 sm:w-full sm:justify-center 2xl:justify-start hover:text-blue-500 hover:bg-blue-50 transition shrink-0"
       aria-label="Register" title="Register">
-      <i class="fas fa-sign-in text-xl"></i>
+      <i class="fa-solid fa-right-to-bracket text-xl"></i>
       <span class="hidden 2xl:inline">Register</span>
     </a>
 
@@ -53,7 +61,7 @@
 
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
-        <i class="fas fa-sign-out-alt text-xl"></i>
+        <i class="fa-solid fa-right-from-bracket text-xl"></i>
         <span class="hidden 2xl:inline">Logout</span>
       </button>
     </form>

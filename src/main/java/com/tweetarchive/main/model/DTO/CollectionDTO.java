@@ -21,4 +21,5 @@ public class CollectionDTO {
     private List<TweetDTO> tweets;
     private long likesCount;
     private boolean likedByCurrentUser;
+    private boolean allowExport;
 }

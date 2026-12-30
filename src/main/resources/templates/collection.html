@@ -42,6 +42,28 @@
                         <span class="like-count" th:text="${collection.likesCount}"></span>
                     </button>
                 </div>
+                <div class="flex flex-wrap gap-2 mt-4" th:if="${isCreator or collection.allowExport}">
+                    <a th:href="@{/collection/{id}/export(id=${collection.id}, format='json')}"
+                        class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border bg-white hover:bg-gray-100 text-sm">
+                        <i class="fas fa-file-code"></i>
+                        Export JSON
+                    </a>
+                    <a th:href="@{/collection/{id}/export(id=${collection.id}, format='csv')}"
+                        class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border bg-white hover:bg-gray-100 text-sm">
+                        <i class="fas fa-file-csv"></i>
+                        Export CSV
+                    </a>
+                </div>
+                <form th:if="${isCreator}" th:action="@{/collection/{id}/export-permission(id=${collection.id})}"
+                    method="post" class="mt-4 flex items-center gap-3 text-sm text-gray-600">
+                    <input type="hidden" name="allowExport" th:value="${!collection.allowExport}">
+                    <button type="submit"
+                        class="px-3 py-2 rounded-lg border bg-white hover:bg-gray-100 transition">
+                        <i class="fas fa-download mr-1"></i>
+                        <span th:text="${collection.allowExport} ? 'Disable exports for others' : 'Allow others to export'"></span>
+                    </button>
+                    <span th:text="${collection.allowExport} ? 'Other users can download this collection.' : 'Only you can download this collection.'"></span>
+                </form>
             </div>
 
             <form th:if="${isCreator}" th:action="@{/collection/{id}/add-tweet(id=${collection.id})}" method="post"

@@ -50,9 +50,6 @@
       </button>
       <p th:if="${error != null}" class="text-red-600 text-sm mt-2 text-center" th:text="#{${error}}"></p>
       <p th:if="${message != null}" class="text-green-600 text-sm mt-2 text-center" th:text="#{${message}}"></p>
-      <p th:if="${accountDeleted}" class="text-green-600 text-sm mt-2 text-center">
-        Your account and associated data have been permanently deleted.
-      </p>
       <p class="text-sm text-gray-500 mt-4 text-center">
         Don't have an account?
         <a href="/register" class="text-blue-600 font-medium hover:underline">Register</a>

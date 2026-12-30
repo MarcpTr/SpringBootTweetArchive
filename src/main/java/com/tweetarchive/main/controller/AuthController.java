@@ -1,7 +1,6 @@
 package com.tweetarchive.main.controller;
 
 import com.tweetarchive.main.model.DTO.RegisterRequest;
-import com.tweetarchive.main.model.CustomUserDetails;
 import com.tweetarchive.main.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -13,9 +12,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -62,8 +58,7 @@ public class AuthController {
      */
     @GetMapping("login")
     public String login(@RequestParam(value = "error", required = false) String error,
-            @RequestParam(value = "logout", required = false) String logout,
-            @RequestParam(value = "accountDeleted", required = false) String accountDeleted, Model model) {
+            @RequestParam(value = "logout", required = false) String logout, Model model) {
         if (error != null) {
             model.addAttribute("error", "login.error" + //
                     "");
@@ -71,10 +66,6 @@ public class AuthController {
 
         if (logout != null) {
             model.addAttribute("message", "logout");
-        }
-
-        if (accountDeleted != null) {
-            model.addAttribute("accountDeleted", true);
         }
         return "login";
     }
@@ -143,19 +134,4 @@ public class AuthController {
 
         return "redirect:/";
     }
-    /**
-     * Elimina la cuenta autenticada y cierra su sesión.
-     */
-    @PostMapping("account/delete")
-    public String deleteAccount(
-            @AuthenticationPrincipal CustomUserDetails currentUser,
-            HttpServletRequest request,
-            HttpServletResponse response,
-            Authentication authentication) {
-
-        userService.deleteAccount(currentUser.getId());
-        new SecurityContextLogoutHandler().logout(request, response, authentication);
-        return "redirect:/login?accountDeleted";
-    }
-
 }
