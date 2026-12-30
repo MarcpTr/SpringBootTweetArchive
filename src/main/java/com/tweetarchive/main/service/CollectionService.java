@@ -88,8 +88,12 @@ public class CollectionService {
 
         String currentUsername = getCurrentUsername();
 
+        boolean isAdmin = SecurityContextHolder.getContext().getAuthentication()
+                .getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+
         if (!collection.isPublic() &&
-                !collection.getUser().getUsername().equals(currentUsername)) {
+                !collection.getUser().getUsername().equals(currentUsername) && !isAdmin) {
             throw new ResourceNotFoundException(ErrorCode.COLLECTION_NOT_FOUND);
         }
 

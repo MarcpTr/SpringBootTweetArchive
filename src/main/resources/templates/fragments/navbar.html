@@ -16,6 +16,14 @@
       <span class="hidden 2xl:inline">Dashboard</span>
     </a>
 
+    <a th:href="@{/admin}" th:if="${#authentication.authorities.?[authority == 'ROLE_ADMIN'].size() > 0}"
+      th:classappend="${active == 'admin'} ? 'font-semibold bg-blue-50'"
+      class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 sm:w-full sm:justify-center 2xl:justify-start hover:text-blue-500 hover:bg-blue-50 transition shrink-0"
+      aria-label="Admin" title="Admin">
+      <i class="fas fa-shield-alt text-xl"></i>
+      <span class="hidden 2xl:inline">Admin</span>
+    </a>
+
     <a th:href="@{/collection/create}" th:classappend="${active == 'createCollection'} ? 'font-semibold bg-blue-50'"
       class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 sm:w-full sm:justify-center 2xl:justify-start hover:text-blue-500 hover:bg-blue-50 transition shrink-0"
       aria-label="Create collection" title="Create">

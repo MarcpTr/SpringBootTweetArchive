@@ -22,6 +22,11 @@ public interface CollectionRepository extends JpaRepository<Collection, Long> {
 
     Optional<Collection> findByIdAndUserId(Long colectionId, Long userId);
 
+    List<Collection> findByNameContainingIgnoreCase(String name);
+
+    List<Collection> findByUserId(Long userId);
+
+
     @Query("""
                 SELECT new com.tweetarchive.main.model.DTO.CollectionPreviewDTO(
                     c.user.username,

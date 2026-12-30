@@ -17,7 +17,7 @@ public class CustomUserDetails implements UserDetails {
         this.username = user.getUsername();
         this.password = user.getPassword();
         this.authorities = user.getAuthorities().stream()
-                               .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                               .map(role -> new SimpleGrantedAuthority(role.getAuthority()))
                                .collect(Collectors.toList());
     }
 

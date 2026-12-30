@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Administration</title>
+    <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+          crossorigin="anonymous" referrerpolicy="no-referrer"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+<div th:replace="~{fragments/navbar.html :: navbar(active='admin')}"></div>
+
+<main class="p-6 sm:p-10 pb-24 sm:pb-10 sm:ml-20 2xl:ml-64 space-y-8">
+    <header>
+        <p class="text-sm text-gray-500">Administration</p>
+        <h1 class="text-3xl font-semibold tracking-tight">Admin dashboard</h1>
+        <p class="text-gray-500 mt-1">Manage users and collections.</p>
+    </header>
+
+    <div th:if="${successMessage}" th:text="${successMessage}" class="rounded-lg bg-green-50 text-green-700 p-3"></div>
+    <div th:if="${errorMessage}" th:text="${errorMessage}" class="rounded-lg bg-red-50 text-red-700 p-3"></div>
+
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <article class="bg-white border border-gray-200 rounded-xl p-5">
+            <p class="text-sm text-gray-500">Users</p><p class="text-3xl font-semibold mt-2" th:text="${userCount}">0</p>
+        </article>
+        <article class="bg-white border border-gray-200 rounded-xl p-5">
+            <p class="text-sm text-gray-500">Collections</p><p class="text-3xl font-semibold mt-2" th:text="${collectionCount}">0</p>
+        </article>
+        <article class="bg-white border border-gray-200 rounded-xl p-5">
+            <p class="text-sm text-gray-500">Tweets saved</p><p class="text-3xl font-semibold mt-2" th:text="${tweetCount}">0</p>
+        </article>
+    </section>
+
+    <section class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div><h2 class="text-xl font-semibold">Users</h2><p class="text-sm text-gray-500">Search accounts and manage roles.</p></div>
+            <form th:action="@{/admin}" method="get" class="flex gap-2">
+                <input type="hidden" name="collectionQuery" th:value="${collectionQuery}">
+                <input name="userQuery" th:value="${userQuery}" placeholder="Username or email"
+                       class="border border-gray-300 rounded-lg px-3 py-2 text-sm min-w-0">
+                <button class="bg-gray-900 text-white rounded-lg px-4 py-2 text-sm">Search</button>
+            </form>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-gray-50 text-gray-500"><tr><th class="p-4">User</th><th class="p-4">Email</th><th class="p-4">Role</th><th class="p-4">Actions</th></tr></thead>
+                <tbody>
+                <tr th:each="user : ${users}" class="border-t border-gray-100">
+                    <td class="p-4 font-medium" th:text="${user.username}"></td>
+                    <td class="p-4 text-gray-600" th:text="${user.email}"></td>
+                    <td class="p-4">
+                        <form th:action="@{/admin/users/{id}/role(id=${user.id})}" method="post" class="flex gap-2">
+                            <select name="role" class="border border-gray-300 rounded-lg px-2 py-1">
+                                <option th:each="role : ${roles}" th:value="${role}" th:text="${role}" th:selected="${role == user.role}"></option>
+                            </select>
+                            <button class="text-blue-600 hover:underline">Save</button>
+                        </form>
+                    </td>
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <a th:href="@{/user/{username}(username=${user.username})}" class="text-blue-600 hover:underline">View</a>
+                            <form th:action="@{/admin/users/{id}/delete(id=${user.id})}" method="post"
+                                  onsubmit="return confirm('Delete this user and all their collections?')">
+                                <button class="text-red-600 hover:underline">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(users)}"><td colspan="4" class="p-6 text-center text-gray-500">No users found.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div><h2 class="text-xl font-semibold">Collections</h2><p class="text-sm text-gray-500">All collections, including private ones.</p></div>
+            <form th:action="@{/admin}" method="get" class="flex gap-2">
+                <input type="hidden" name="userQuery" th:value="${userQuery}">
+                <input name="collectionQuery" th:value="${collectionQuery}" placeholder="Collection name"
+                       class="border border-gray-300 rounded-lg px-3 py-2 text-sm min-w-0">
+                <button class="bg-gray-900 text-white rounded-lg px-4 py-2 text-sm">Search</button>
+            </form>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-gray-50 text-gray-500"><tr><th class="p-4">Collection</th><th class="p-4">Owner</th><th class="p-4">Visibility</th><th class="p-4">Created</th><th class="p-4">Actions</th></tr></thead>
+                <tbody>
+                <tr th:each="collection : ${collections}" class="border-t border-gray-100">
+                    <td class="p-4">
+                        <a th:href="@{/collection/{id}(id=${collection.id})}" class="font-medium text-blue-600 hover:underline" th:text="${collection.name}"></a>
+                        <p class="text-xs text-gray-400" th:text="'ID: ' + ${collection.id}"></p>
+                    </td>
+                    <td class="p-4" th:text="${collection.user.username}"></td>
+                    <td class="p-4">
+                        <span th:text="${collection.isPublic} ? 'Public' : 'Private'"
+                              th:class="${collection.isPublic} ? 'text-green-700' : 'text-gray-500'"></span>
+                    </td>
+                    <td class="p-4 text-gray-500" th:text="${collection.createdAt != null ? #temporals.format(collection.createdAt, 'yyyy-MM-dd') : '-'}"></td>
+                    <td class="p-4">
+                        <div class="flex gap-3">
+                            <form th:action="@{/admin/collections/{id}/visibility(id=${collection.id})}" method="post">
+                                <input type="hidden" name="isPublic" th:value="${!collection.isPublic}">
+                                <button class="text-blue-600 hover:underline" th:text="${collection.isPublic} ? 'Make private' : 'Make public'"></button>
+                            </form>
+                            <form th:action="@{/admin/collections/{id}/delete(id=${collection.id})}" method="post"
+                                  onsubmit="return confirm('Delete this collection and its tweets?')">
+                                <button class="text-red-600 hover:underline">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(collections)}"><td colspan="5" class="p-6 text-center text-gray-500">No collections found.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

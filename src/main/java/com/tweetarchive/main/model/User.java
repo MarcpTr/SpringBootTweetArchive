@@ -35,12 +35,13 @@ public class User implements UserDetails {
     private LocalDateTime createdAt;
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<CollectionLike> likes = new HashSet<>();
-    
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
     }
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
 
