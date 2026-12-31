@@ -298,6 +298,20 @@ public class CollectionController {
             redirectAttributes.addFlashAttribute("form", form);
 
             return "redirect:/collection/" + collectionId;
+        } else if (result == AddTweetResult.RATE_LIMITED) {
+
+            bindingResult.rejectValue("tweetLink", "tweet.ratelimited");
+            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.form", bindingResult);
+            redirectAttributes.addFlashAttribute("form", form);
+
+            return "redirect:/collection/" + collectionId;
+        } else if (result == AddTweetResult.TEMPORARY_ERROR) {
+
+            bindingResult.rejectValue("tweetLink", "tweet.temporary");
+            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.form", bindingResult);
+            redirectAttributes.addFlashAttribute("form", form);
+
+            return "redirect:/collection/" + collectionId;
         }
 
         redirectAttributes.addFlashAttribute("successMessage", "Tweet añadido correctamente");

@@ -16,6 +16,6 @@ public class AddTweetToCollectionForm {
 
         @NotBlank(message = "El link es obligatorio")
         @Size(max = 100, message = "Máximo 100 caracteres")
-        @Pattern(regexp = "^(https?:\\/\\/(?:www\\.)?(?:x\\.com|twitter\\.com)\\/[A-Za-z0-9_]+\\/status\\/\\d+)$", message = "No es un enlace válido")
+        @Pattern(regexp = "^(https?:\\/\\/(?:www\\.)?(?:x\\.com|twitter\\.com)\\/[A-Za-z0-9_]+\\/status\\/\\d+\\/?$", message = "No es un enlace válido")
         String tweetLink;
 }

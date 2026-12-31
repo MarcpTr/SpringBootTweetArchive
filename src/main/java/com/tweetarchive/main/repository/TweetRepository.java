@@ -10,7 +10,7 @@ import java.util.Optional;
 
 public interface TweetRepository extends JpaRepository<Tweet, Long> {
 
-    Optional<Tweet> findByTweetAndCollectionId(String tweet, long collectionId);
+    Optional<Tweet> findByContent_TweetIdAndCollection_Id(String tweetId, long collectionId);
 
     @Query("""
                 SELECT new com.tweetarchive.main.model.DTO.TweetDTO(

@@ -13,78 +13,79 @@ import com.tweetarchive.main.repository.TweetContentRepository;
 import com.tweetarchive.main.repository.TweetRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
+
+import java.net.URI;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @RequiredArgsConstructor
 @Service
 public class TweetService {
 
+    private static final Pattern TWEET_URL_PATTERN = Pattern.compile(
+            "^https?://(?:www\\.)?(?:x\\.com|twitter\\.com)/([A-Za-z0-9_]+)/status/(\\d+)/?$",
+            Pattern.CASE_INSENSITIVE);
+
     private final TweetRepository tweetRepository;
     private final CollectionRepository collectionRepository;
     private final TweetContentRepository tweetContentRepository;
+    private final RestTemplate restTemplate;
 
     public Optional<Tweet> findById(long id) {
         return tweetRepository.findById(id);
     }
 
+    @Transactional
     public AddTweetResult addTweetToCollection(long collectionId, String tweetLink) {
         Collection collection = collectionRepository
                 .findByIdAndUserId(collectionId, getUserId())
-                .orElseThrow(() -> {
-                    return new ResourceNotFoundException(ErrorCode.COLLECTION_NOT_FOUND);
-                });
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.COLLECTION_NOT_FOUND));
 
-        if (tweetRepository.findByTweetAndCollectionId(tweetLink, collectionId).isPresent()) {
+        Matcher matcher = TWEET_URL_PATTERN.matcher(tweetLink);
+        if (!matcher.matches()) {
+            return AddTweetResult.NOT_FOUND;
+        }
+
+        String username = matcher.group(1);
+        String tweetId = matcher.group(2);
+        String canonicalUrl = "https://x.com/" + username + "/status/" + tweetId;
+
+        if (tweetRepository.findByContent_TweetIdAndCollection_Id(tweetId, collectionId).isPresent()) {
             return AddTweetResult.ALREADY_EXISTS;
         }
 
-        String tweetId = extraerId(tweetLink);
-
-        TweetContent content;
-
-        try {
-            content = tweetContentRepository.findByTweetId(tweetId)
-                    .orElseGet(() -> {
-                        TweetContent newContent = new TweetContent();
-                        newContent.setTweetId(tweetId);
-                        newContent.setUrl(tweetLink);
-                        newContent.setCreatedAt(LocalDateTime.now());
-
-                        String html = obtenerEmbedHtml(tweetLink);
-
-                        if (html == null) {
-
-                            throw new IllegalStateException("TWEET_NOT_FOUND");
-                        }
-
-                        newContent.setEmbedHtml(html);
-                        return tweetContentRepository.save(newContent);
-                    });
-
-        } catch (IllegalStateException e) {
-            if ("TWEET_NOT_FOUND".equals(e.getMessage())) {
-                return AddTweetResult.NOT_FOUND;
+        TweetContent content = tweetContentRepository.findByTweetId(tweetId).orElse(null);
+        if (content == null) {
+            EmbedResult embedResult = obtenerEmbedHtml(canonicalUrl);
+            if (embedResult.result() != AddTweetResult.SUCCESS) {
+                return embedResult.result();
             }
-            throw e;
+
+            content = new TweetContent();
+            content.setTweetId(tweetId);
+            content.setUrl(canonicalUrl);
+            content.setEmbedHtml(embedResult.html());
+            content.setCreatedAt(LocalDateTime.now());
+            content = tweetContentRepository.save(content);
         }
 
         Tweet tweet = new Tweet();
-        tweet.setTweet(tweetLink);
+        tweet.setTweet(canonicalUrl);
         tweet.setCollection(collection);
         tweet.setContent(content);
         tweet.setCreatedAt(LocalDateTime.now());
-
-        try {
-            tweetRepository.save(tweet);
-        } catch (DataIntegrityViolationException e) {
-            return AddTweetResult.ALREADY_EXISTS;
-        }
+        tweetRepository.save(tweet);
 
         return AddTweetResult.SUCCESS;
     }
@@ -93,29 +94,35 @@ public class TweetService {
         tweetRepository.delete(tweet);
     }
 
-    private String extraerId(String url) {
-        return url.substring(url.lastIndexOf("/") + 1);
-    }
-
-    public String obtenerEmbedHtml(String tweetUrl) {
+    private EmbedResult obtenerEmbedHtml(String tweetUrl) {
         try {
             String oembedUrl = "https://publish.twitter.com/oembed?url=" + tweetUrl;
+            Map<?, ?> response = restTemplate.getForObject(URI.create(oembedUrl), Map.class);
 
-            RestTemplate restTemplate = new RestTemplate();
-            Map<String, Object> response = restTemplate.getForObject(oembedUrl, Map.class);
-
-            if (response == null || response.get("html") == null) {
-                return null;
+            if (response == null || !(response.get("html") instanceof String html) || html.isBlank()) {
+                return new EmbedResult(AddTweetResult.NOT_FOUND, null);
             }
 
-            return (String) response.get("html");
+            return new EmbedResult(AddTweetResult.SUCCESS, html);
 
+        } catch (HttpClientErrorException.TooManyRequests e) {
+            return new EmbedResult(AddTweetResult.RATE_LIMITED, null);
         } catch (HttpClientErrorException.NotFound e) {
-            return null;
-        } catch (Exception e) {
-            return null;
+            return new EmbedResult(AddTweetResult.NOT_FOUND, null);
+        } catch (HttpClientErrorException e) {
+            // Un enlace que X rechaza como inválido/no disponible no debe ocultar
+            // errores de infraestructura como si el tweet no existiera.
+            HttpStatusCode status = e.getStatusCode();
+            if (status.value() == 400 || status.value() == 404) {
+                return new EmbedResult(AddTweetResult.NOT_FOUND, null);
+            }
+            return new EmbedResult(AddTweetResult.TEMPORARY_ERROR, null);
+        } catch (HttpServerErrorException | ResourceAccessException e) {
+            return new EmbedResult(AddTweetResult.TEMPORARY_ERROR, null);
         }
     }
+
+    private record EmbedResult(AddTweetResult result, String html) {}
 
     private Long getUserId() {
         Object principal = SecurityContextHolder.getContext()

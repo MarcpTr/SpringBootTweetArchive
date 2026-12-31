@@ -3,6 +3,8 @@ package com.tweetarchive.main.controller;
 import com.tweetarchive.main.model.CustomUserDetails;
 import com.tweetarchive.main.model.enums.Role;
 import com.tweetarchive.main.service.AdminService;
+import com.tweetarchive.main.service.CacheManagementService;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -15,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequiredArgsConstructor
 public class AdminController {
     private final AdminService adminService;
+    private final CacheManagementService cacheManagementService;
 
     @GetMapping
     public String dashboard(@RequestParam(required = false) String userQuery,
@@ -69,6 +72,15 @@ public class AdminController {
     public String deleteCollection(@PathVariable Long id, RedirectAttributes redirect) {
         adminService.deleteCollection(id);
         redirect.addFlashAttribute("successMessage", "Colección eliminada.");
+        return "redirect:/admin";
+    }
+   @PostMapping("/cache/clear")
+    public String clearTemplateCache(RedirectAttributes redirectAttributes) {
+        cacheManagementService.clearTemplateCache();
+        redirectAttributes.addFlashAttribute(
+                "successMessage",
+                "La caché de plantillas Thymeleaf se ha limpiado correctamente."
+        );
         return "redirect:/admin";
     }
 }

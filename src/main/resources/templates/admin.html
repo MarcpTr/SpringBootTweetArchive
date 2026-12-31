@@ -12,6 +12,31 @@
 <div th:replace="~{fragments/navbar.html :: navbar(active='admin')}"></div>
 
 <main class="p-6 sm:p-10 pb-24 sm:pb-10 sm:ml-20 2xl:ml-64 space-y-8">
+      <section class="mb-8 rounded-2xl border border-slate-800 bg-slate-900 p-5 md:p-6"
+            aria-labelledby="maintenance-title">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[.18em] text-pink-400">Mantenimiento</p>
+                    <h2 id="maintenance-title" class="mt-1 text-lg font-semibold text-white">Caché de plantillas</h2>
+                    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+                        Invalida la caché de Thymeleaf. Las plantillas se volverán a cargar desde el directorio
+                        configurado cuando se soliciten. No reinicia la aplicación.
+                    </p>
+                </div>
+                <form th:action="@{/admin/cache/clear}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <button type="submit"
+                        class="rounded-lg border border-pink-500/40 bg-pink-500/10 px-4 py-2.5 text-sm font-semibold text-pink-300 transition hover:border-pink-400 hover:bg-pink-500/20 focus:outline-none focus:ring-2 focus:ring-pink-400 focus:ring-offset-2 focus:ring-offset-slate-900">
+                        Limpiar caché de Thymeleaf
+                    </button>
+                </form>
+            </div>
+            <div th:if="${successMessage}" role="status"
+                class="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
+                th:text="${successMessage}"></div>
+            <p class="mt-3 text-xs text-slate-500">Los archivos CSS, JavaScript e imágenes externos no necesitan esta
+                operación: Spring los sirve desde disco.</p>
+        </section>
     <header>
         <p class="text-sm text-gray-500">Administration</p>
         <h1 class="text-3xl font-semibold tracking-tight">Admin dashboard</h1>

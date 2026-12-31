@@ -23,7 +23,7 @@
             Dashboard</h1>
         <p id="error-message" style="color: red; display: none;">The entered URL is invalid.</p>
         <p id="success-message" style="color: green; display: none;"></p>
-
+      
         <ul th:replace="~{fragments/dashboard-list.html :: collectionList(${collections})}"></ul>
 
     </main>
